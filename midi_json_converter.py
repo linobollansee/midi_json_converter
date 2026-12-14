@@ -1,7 +1,11 @@
+
 import argparse
 import json
 import struct
 from pathlib import Path
+
+
+SCRIPT_DIR = Path(__file__).resolve().parent
 
 
 def vlq(n):
@@ -328,6 +332,9 @@ def midi_to_json(data):
 
 def convert(filename, output=None):
     source = Path(filename)
+
+    if not source.is_absolute():
+        source = SCRIPT_DIR / source
 
     if not source.is_file():
         raise FileNotFoundError(f"File not found: {source}")
