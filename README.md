@@ -1,96 +1,95 @@
-# MIDI JSON Converter
+# JSON ↔ MIDI Converter
 
-A lightweight, bidirectional MIDI and JSON converter written entirely in Python.
+A lightweight, bidirectional Python converter for transforming JSON files into Standard MIDI Files (`.mid` / `.midi`) and MIDI files back into JSON.
 
-Convert Standard MIDI Files (`.mid`, `.midi`) into readable JSON and JSON MIDI event data back into Standard MIDI Files.
-
-No external libraries or dependencies required.
+Built entirely with Python's standard library. No external dependencies or third-party packages required.
 
 ## Features
 
-- **JSON → MIDI:** Convert JSON event data into standard MIDI files.
-- **MIDI → JSON:** Decode MIDI files into structured JSON.
-- Automatic conversion direction based on file extension.
-- Multiple track support.
-- MIDI running status decoding.
-- Delta-time preservation.
-- Tempo, time signature, and key signature support.
-- Track names and MIDI port events.
-- System Exclusive (SysEx) event support.
-- Unknown MIDI meta events preserved as hexadecimal data.
-- Custom output filenames.
-- Interactive mode when no input file is provided.
+- **JSON to MIDI:** Convert structured JSON data into Standard MIDI Files.
+- **MIDI to JSON:** Convert Standard MIDI Files into readable, structured JSON.
+- **Bidirectional conversion:** Automatically detects the input format based on its file extension.
+- **MIDI event support:**
+  - Note On / Note Off
+  - Control Change
+  - Program Change
+  - Pitch Wheel
+  - Polyphonic Aftertouch
+  - Channel Pressure
+  - Track Names
+  - Tempo Changes
+  - Time Signatures
+  - Key Signatures
+  - MIDI Port Events
+  - System Exclusive (SysEx) Events
+  - General Meta Events
+- **Multiple MIDI tracks:** Supports MIDI formats 0, 1 and 2.
+- **Running status support:** Reads MIDI files using MIDI running status.
+- **Automatic output naming:** Generates the converted file alongside the original input file.
+- **Path awareness:** Resolves relative input paths using the directory containing the Python script, rather than relying on the current working directory.
 
 ## Requirements
 
-- Python 3.6+
-- Python standard library only.
-- No external dependencies.
+- Python 3.x
+- No external libraries.
+- No `pip install` required.
+- No internet connection required.
 
-## Installation
+All imports belong to Python's standard library:
 
-Download `midi_json_converter.py` or clone this repository.
-
-No installation or package setup is necessary.
+- `argparse`
+- `json`
+- `struct`
+- `pathlib`
 
 ## Usage
 
-### JSON → MIDI
+### Option 1: Double-click
+
+Double-click the Python script to launch it.
+
+When no command-line argument is supplied, the program asks for the input filename in the console.
+
+Enter the path to a supported JSON or MIDI file.
+
+### Option 2: Command line
+
+Convert JSON to MIDI:
 
 ```bash
-python midi_json_converter.py song.json
+python converter.py example.json
 ```
 
-Creates:
+Convert MIDI to JSON:
+
+```bash
+python converter.py example.mid
+```
+
+Specify an output filename:
+
+```bash
+python converter.py example.json -o output.mid
+```
+
+The converter automatically determines the conversion direction from the input file extension.
+
+## Output
+
+Unless an output filename is specified, the converted file is saved alongside the original file.
+
+Examples:
 
 ```text
-song.mid
+example.json → example.mid
+example.mid  → example.json
 ```
 
-### MIDI → JSON
+## JSON Structure
 
-```bash
-python midi_json_converter.py song.mid
-```
+The JSON format uses a structured representation of MIDI tracks and events.
 
-Creates:
-
-```text
-song.json
-```
-
-### Custom output filename
-
-Use `-o` or `--output` to specify the output filename.
-
-```bash
-python midi_json_converter.py song.mid -o converted.json
-```
-
-```bash
-python midi_json_converter.py song.json -o converted.mid
-```
-
-### Interactive mode
-
-Run without arguments:
-
-```bash
-python midi_json_converter.py
-```
-
-You'll be prompted to enter the input filename:
-
-```text
-Input file: song.mid
-Converted: song.mid -> song.json
-```
-
-## JSON Format
-
-The converter uses a simple JSON structure to represent MIDI files.
-
-### Example
+Example:
 
 ```json
 {
@@ -100,32 +99,27 @@ The converter uses a simple JSON structure to represent MIDI files.
     {
       "events": [
         {
-          "type": "track_name",
           "time": 0,
+          "type": "track_name",
           "name": "Piano"
         },
         {
-          "type": "set_tempo",
           "time": 0,
-          "tempo": 500000
-        },
-        {
           "type": "note_on",
-          "time": 0,
           "channel": 0,
           "note": 60,
           "velocity": 100
         },
         {
-          "type": "note_off",
           "time": 480,
+          "type": "note_off",
           "channel": 0,
           "note": 60,
           "velocity": 0
         },
         {
-          "type": "end_of_track",
-          "time": 0
+          "time": 0,
+          "type": "end_of_track"
         }
       ]
     }
@@ -133,72 +127,41 @@ The converter uses a simple JSON structure to represent MIDI files.
 }
 ```
 
-## Supported Events
+### Event Timing
 
-| Event | Description |
-|---|---|
-| `note_on` | Starts a MIDI note. |
-| `note_off` | Stops a MIDI note. |
-| `control_change` | MIDI controller changes. |
-| `program_change` | Instrument/program selection. |
-| `pitchwheel` | Pitch bend messages. |
-| `poly_aftertouch` | Polyphonic aftertouch. |
-| `channel_pressure` | Channel aftertouch. |
-| `midi_port` | MIDI port metadata. |
-| `track_name` | Track name metadata. |
-| `set_tempo` | Tempo metadata. |
-| `time_signature` | Time signature metadata. |
-| `key_signature` | Key signature metadata. |
-| `meta_event` | Generic MIDI meta events. |
-| `sysex` | System Exclusive messages. |
-| `end_of_track` | Marks the end of a MIDI track. |
+Event times represent MIDI delta times in ticks, not absolute timestamps.
 
-## Timing
+The `ticks_per_beat` field determines the number of ticks per quarter note.
 
-MIDI events use delta timing.
+### MIDI Formats
 
-The `time` property represents the number of MIDI ticks since the previous event in the same track.
+The `type` field specifies the MIDI file format:
 
-For example:
+- `0` — Single-track MIDI.
+- `1` — Multi-track synchronous MIDI.
+- `2` — Multi-track asynchronous MIDI.
 
-```json
-{
-  "type": "note_on",
-  "time": 480,
-  "channel": 0,
-  "note": 60,
-  "velocity": 100
-}
+## Notes and Limitations
+
+- SMPTE-based MIDI time division is not supported.
+- MIDI delta times must be within the Standard MIDI File variable-length quantity range.
+- MIDI channel numbers range from 0 to 15.
+- MIDI key signatures are represented using conventional major and minor key names.
+- Input JSON must follow the expected structure.
+- Unsupported MIDI events or malformed data will produce an error.
+
+## Project Structure
+
+```text
+project/
+│
+├── converter.py
+├── README.md
+│
+├── example.json
+└── example.mid
 ```
-
-This means the event occurs 480 ticks after the previous event.
-
-The `ticks_per_beat` property determines the MIDI timing resolution.
-
-## MIDI File Formats
-
-The converter supports standard MIDI file formats:
-
-- Format 0: Single-track MIDI.
-- Format 1: Multiple synchronous tracks.
-- Format 2: Multiple independent tracks.
-
-PPQN (ticks-per-quarter-note) timing is supported.
-
-SMPTE-based timing is currently unsupported.
-
-## Limitations
-
-- Original MIDI binary encoding is not preserved byte-for-byte.
-- Running status is decoded but not reproduced as running status when writing.
-- Some MIDI system-common and system-realtime messages are not currently supported.
-- SMPTE time division is not supported.
-- MIDI events are preserved in their decoded form where supported.
 
 ## License
 
-Choose and include a license before distributing this project.
-
----
-
-**MIDI JSON Converter** — Simple, lightweight, bidirectional MIDI conversion with zero dependencies.
+Free to use, modify and distribute. Add an appropriate license file if formal licensing terms are required.
